@@ -164,6 +164,26 @@ tsc_init(void)
 		}
 	}
 
+	/*
+	 * The Mochi boot loader measures both clocks, so there is no need to
+	 * derive them from model-specific registers.
+	 */
+	uint64_t boot_tsc_freq = EFI_get_frequency("TSCFrequency");
+	uint64_t boot_bus_freq = EFI_get_frequency("BusFrequency");
+	if (boot_tsc_freq && boot_bus_freq) {
+		busFreq = boot_bus_freq;
+		busFCvtt2n = ((1 * Giga) << 32) / busFreq;
+		busFCvtn2t = 0xFFFFFFFFFFFFFFFFULL / busFCvtt2n;
+
+		tscFreq = boot_tsc_freq;
+		tscFCvtt2n = ((1 * Giga) << 32) / tscFreq;
+		tscFCvtn2t = 0xFFFFFFFFFFFFFFFFULL / tscFCvtt2n;
+
+		tscGranularity = MAX(tscFreq / busFreq, 1);
+		bus2tsc = tmrCvt(busFCvtt2n, tscFCvtn2t);
+		return;
+	}
+
 	switch (cpuid_cpufamily()) {
 	case CPUFAMILY_INTEL_KABYLAKE:
 	case CPUFAMILY_INTEL_ICELAKE:

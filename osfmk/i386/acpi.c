@@ -704,11 +704,12 @@ acpi_find_table(uintptr_t rsdp_physaddr, const char *signature)
 }
 
 /*
- * Returns the count of enabled logical processors present in the ACPI
- * MADT, or 0 if the MADT could not be located.
+ * Copies the local APIC IDs of the enabled logical processors in the ACPI
+ * MADT to `ids`, up to `max_ids` of them. Returns how many there are, or 0 if
+ * the MADT could not be located.
  */
 uint32_t
-acpi_count_enabled_logical_processors(void)
+acpi_copy_enabled_lapic_ids(uint32_t *ids, uint32_t max_ids)
 {
 	MULTIPLE_APIC_TABLE *madtp;
 	void *end_ptr;
@@ -738,6 +739,9 @@ acpi_count_enabled_logical_processors(void)
 		{
 			MADT_PROCESSOR_APIC *madt_procp = (MADT_PROCESSOR_APIC *)next_apic_entryp;
 			if (madt_procp->ProcessorEnabled) {
+				if (enabled_cpu_count < max_ids) {
+					ids[enabled_cpu_count] = madt_procp->LocalApicId;
+				}
 				enabled_cpu_count++;
 			}
 
@@ -754,4 +758,14 @@ acpi_count_enabled_logical_processors(void)
 	}
 
 	return enabled_cpu_count;
+}
+
+/*
+ * Returns the count of enabled logical processors present in the ACPI
+ * MADT, or 0 if the MADT could not be located.
+ */
+uint32_t
+acpi_count_enabled_logical_processors(void)
+{
+	return acpi_copy_enabled_lapic_ids(NULL, 0);
 }

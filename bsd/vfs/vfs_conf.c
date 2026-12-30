@@ -109,14 +109,37 @@ enum fs_type_num {
 	FT_ROUTEFS = 21,
 	FT_NULLFS = 22,
 	FT_BINDFS = 23,
+	FT_EXT4 = 24,
 	FT_MOCKFS  = 0x6D6F636B
 };
 
-int fstypenumstart = FT_BINDFS + 1;
+int fstypenumstart = FT_EXT4 + 1;
 /*
  * Set up the filesystem operations for vnodes.
  */
+/* Mochi: ext4, which can also be the root file system. */
+extern const struct vfsops e4_vfsops;
+extern int e4_mountroot(mount_t, vnode_t, vfs_context_t);
+
 static struct vfstable vfstbllist[] = {
+#if defined(__x86_64__)
+	{
+		.vfc_vfsops = &e4_vfsops,
+		.vfc_name = "ext4",
+		.vfc_typenum = FT_EXT4,
+		.vfc_refcount = 0,
+		.vfc_flags = 0,
+		.vfc_mountroot = e4_mountroot,
+		.vfc_next = NULL,
+		.vfc_reserved1 = 0,
+		.vfc_reserved2 = 0,
+		.vfc_vfsflags = VFC_VFSLOCALARGS | VFC_VFS64BITREADY,
+		.vfc_descptr = NULL,
+		.vfc_descsize = 0,
+		.vfc_sysctl = NULL
+	},
+#endif /* __x86_64__ */
+
 	/* Device Filesystem */
 #if DEVFS
 #if CONFIG_MACF
@@ -300,7 +323,14 @@ extern const struct vnodeopv_desc mockfs_vnodeop_opv_desc;
 extern const struct vnodeopv_desc nullfs_vnodeop_opv_desc;
 extern const struct vnodeopv_desc bindfs_vnodeop_opv_desc;
 
+#if defined(__x86_64__)
+extern const struct vnodeopv_desc e4_vnodeop_opv_desc;
+#endif
+
 const struct vnodeopv_desc *vfs_opv_descs[] = {
+#if defined(__x86_64__)
+	&e4_vnodeop_opv_desc,
+#endif
 	&dead_vnodeop_opv_desc,
 #if FIFO && SOCKETS
 	&fifo_vnodeop_opv_desc,

@@ -515,6 +515,15 @@ commpage_populate_one(
 
 	next = 0;
 	commPagePtr = (char *)commpage_allocate( submap, (vm_size_t) area_used, uperm );
+
+	/*
+	 * Mochi: the timer interrupt writes to this page as soon as the pointer
+	 * below is set, and cannot take a page fault. The first write to each page
+	 * does fault, so do that now. The pages are still full of zeros.
+	 */
+	for (size_t off = 0; off < area_used; off += PAGE_SIZE) {
+		*(volatile char *)(commPagePtr + off) = 0;
+	}
 	*kernAddressPtr = commPagePtr;                          // save address either in commPagePtr32 or 64
 	commPageBaseOffset = base_offset;
 

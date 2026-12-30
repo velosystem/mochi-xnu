@@ -10,3 +10,6 @@ iokit/Kernel/IOPMrootDomain.cpp    			    optional iokitcpp
 
 # Key Store helper
 iokit/Kernel/i386/IOKeyStoreHelper.cpp			    standard
+
+# Mochi
+iokit/mochi/MochiPlatform.cpp		optional iokitcpp

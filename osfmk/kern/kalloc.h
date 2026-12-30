@@ -712,6 +712,17 @@ extern void kfree_data_addr(
 
 #endif
 
+/*
+ * Upstream clang lacks the XNU type-signature builtins.  Fall back to treating
+ * every type as "mixed pointers and data": allocation stays correct, only the
+ * type-segregation hardening is weaker.  (Granules: POINTER | DATA.)
+ */
+#if !__has_builtin(__builtin_xnu_type_signature)
+#define __builtin_xnu_type_signature(type)       "12"
+#define __builtin_xnu_type_summary(type)         (0x6u)
+#define __builtin_xnu_types_compatible(t1, t2)   (1)
+#endif
+
 /*!
  * @enum kt_granule_t
  *

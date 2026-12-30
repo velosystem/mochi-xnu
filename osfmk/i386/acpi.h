@@ -49,6 +49,7 @@ extern void        acpi_sleep_kernel(acpi_sleep_callback func, void * refcon);
 extern void        acpi_idle_kernel(acpi_sleep_callback func, void * refcon);
 void install_real_mode_bootstrap(void *prot_entry);
 extern uint32_t    acpi_count_enabled_logical_processors(void);
+extern uint32_t acpi_copy_enabled_lapic_ids(uint32_t *ids, uint32_t max_ids);
 #endif  /* ASSEMBLER */
 
 #endif /* !_I386_ACPI_H_ */

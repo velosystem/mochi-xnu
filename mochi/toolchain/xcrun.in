@@ -1,0 +1,23 @@
+#!/bin/sh
+# xcrun(1) stand-in for Linux cross-builds.
+B=@TC@/mochi/bin
+while [ $# -gt 0 ]; do
+	case "$1" in
+	-sdk|--sdk) shift;;
+	-verbose|-log|-n) ;;
+	-show-sdk-path|--show-sdk-path) echo @SDK@; exit 0;;
+	-show-sdk-version) echo @SDKVER@; exit 0;;
+	-show-sdk-platform-path) echo @TC@/sdk/MacOSX.platform; exit 0;;
+	-find|--find) shift
+		case "$1" in
+		migcom) echo @TC@/mochi/libexec/migcom; exit 0;;
+		cc) echo $B/clang; exit 0;;
+		gm4) command -v m4; exit;;
+		ctf*|scan-build|docc) exit 1;;
+		esac
+		[ -x "$B/$1" ] && { echo "$B/$1"; exit 0; }
+		command -v "$1"; exit;;
+	*) t=$1; shift; [ -x "$B/$t" ] && exec "$B/$t" "$@"; exec "$t" "$@";;
+	esac
+	shift
+done

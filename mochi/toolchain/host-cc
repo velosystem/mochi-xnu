@@ -1,0 +1,14 @@
+#!/bin/bash
+# Host compiler shim: drop the macOS-only options XNU's SETUP tools pass.
+D=$(dirname "$(dirname "$(readlink -f "$0")")")
+a=()
+while [ $# -gt 0 ]; do
+	case "$1" in
+	-isysroot) shift;;
+	-mmacosx-version-min=*) ;;
+	-Wall) ;;
+	*) a+=("$1");;
+	esac
+	shift
+done
+exec gcc -w -std=gnu11 -D_GNU_SOURCE -include "$D/host-include/mochi_host.h" -I"$D/host-include" "${a[@]}" -lstdc++

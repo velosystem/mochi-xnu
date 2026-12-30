@@ -1074,10 +1074,13 @@ kalloc_type_view_parse(const kalloc_type_variant_t type)
 		panic("kalloc_type_view_parse: wasn't able to determine kc format");
 	}
 
-	if (kc_format == KCFormatStatic) {
+	if (kc_format == KCFormatStatic || kc_format == KCFormatDynamic) {
 		/*
 		 * If kc is static or KCGEN, __kalloc_type sections from kexts and
 		 * xnu are coalesced.
+		 *
+		 * A dynamic kernel here is a bare Mach-O that Mochi's loader started
+		 * without a kernel collection: xnu's own sections are all there is.
 		 */
 		kalloc_type_view_copy(type,
 		    kalloc_type_var(type, sec_start),
@@ -1219,7 +1222,7 @@ kalloc_type_view_parse(const kalloc_type_variant_t type)
 #endif /* __BUILDING_XNU_LIB_UNITTEST__ */
 	} else {
 		/*
-		 * When kc_format is KCFormatDynamic or KCFormatUnknown, we don't handle
+		 * When kc_format is KCFormatUnknown, we don't handle
 		 * parsing kalloc_type_view structs during startup.
 		 */
 		panic("kalloc_type_view_parse: couldn't parse kalloc_type_view structs"

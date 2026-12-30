@@ -34,7 +34,7 @@
 
 struct ksyn_waitq_element {
 #if __LP64__
-	char opaque[48];
+	char opaque[56];        /* what libpthread-539 needs */
 #else
 	char opaque[32];
 #endif

@@ -23,3 +23,15 @@ bsd/dev/i386/dis_tables.c	optional config_dtrace
 bsd/kern/policy_check.c			optional config_macf
 
 bsd/kern/bsd_stubs.c		standard
+
+# Mochi
+bsd/mochi/virtio_blk.c			standard
+
+# libpthread-539's kernel extension, built in
+bsd/pthread/libpthread/libpthread_init.c	standard
+bsd/pthread/libpthread/libpthread_support.c	standard
+bsd/pthread/libpthread/libpthread_synch.c	standard
+
+bsd/mochi/ext4/ext4_core.c		standard
+bsd/mochi/ext4/ext4_vnops.c		standard
+bsd/mochi/ext4/ext4_vfsops.c		standard
