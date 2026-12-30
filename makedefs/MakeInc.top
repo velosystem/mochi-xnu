@@ -786,7 +786,7 @@ TAGS: cscope.files
 .PHONY: help
 
 help:
-	@cat README.md
+	@cat doc/xnu.md
 
 .PHONY: print_exports
 
