@@ -57,8 +57,8 @@ The root volume is an ordinary ext4 image, made by `mkfs.ext4`; Linux can mount 
 To compile programs for the system, on Linux:
 
     mochi/darwin/cc -o hello hello.c            # c++ for C++
-    debugfs -w -R 'write hello /usr/local/bin/hello' BUILD/mochi/rootfs.img
-    debugfs -w -R 'set_inode_field /usr/local/bin/hello mode 0100755' BUILD/mochi/rootfs.img
+    debugfs -w -R 'write hello /usr/bin/hello' BUILD/mochi/rootfs.img
+    debugfs -w -R 'set_inode_field /usr/bin/hello mode 0100755' BUILD/mochi/rootfs.img
 
 x86_64 command-line programs made for macOS run, too, if libSystem and libc++ are
 all they need from the system. Tried, as conda-forge ships them: jq, sqlite3,
