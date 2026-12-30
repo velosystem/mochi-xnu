@@ -1,6 +1,6 @@
 /*
  * Mochi: a small shell. Commands, | && || ; &, < > >> 2> 2>&1, quotes,
- * $NAME $? $$ $0-$9, * and ?, comments, and the built-ins below. No if, for or functions.
+ * $NAME $? $$ $0-$9, * and ?, NAME=value, comments, and the built-ins below. No if, for or functions.
  */
 #include "mochi.h"
 
@@ -139,11 +139,7 @@ static bool
 builtin(char **a)
 {
 	char b[1024];
-	if (!a[1] && is_assignment(a[0])) {     /* all variables are exported */
-		char *e = strchr(a[0], '=');
-		*e = 0, setenv(a[0], e + 1);
-		status = 0;
-	} else if (!strcmp(a[0], "cd")) {
+	if (!strcmp(a[0], "cd")) {
 		const char *d = a[1] ? a[1] : getenv("HOME");
 		status = chdir(d ? d : "/") < 0 ? fail("cd", d) : 0;
 	} else if (!strcmp(a[0], "exit")) {
@@ -194,13 +190,18 @@ run(int from, int to, int in, int out, bool forked)
 		close(fd);
 	}
 	argv[n] = NULL;
-	if (n == 0) { status = 0; goto done; }
-	if (builtin(argv)) goto done;
+	char **a = argv;
+	for (; *a && is_assignment(*a); a++) {  /* all variables are exported */
+		char *e = strchr(*a, '=');
+		*e = 0, setenv(*a, e + 1);
+	}
+	if (!*a) { status = 0; goto done; }
+	if (builtin(a)) goto done;
 	if (forked) {
-		execvp(argv[0], argv);
+		execvp(a[0], a);
 		int e = errno;
-		if (e == ENOENT) eprintf("sh: %s: command not found\n", argv[0]);
-		else fail("sh", argv[0]);
+		if (e == ENOENT) eprintf("sh: %s: command not found\n", a[0]);
+		else fail("sh", a[0]);
 		_exit(e == ENOENT ? 127 : 126);
 	}
 done:
@@ -208,12 +209,18 @@ done:
 	for (int i = 0; i < 3; i++) dup2(saved[i], i), close(saved[i]);
 }
 
+/* Can the command in w[] run in the shell itself: assignments, or a built-in after any? */
 static bool
-is_builtin(const char *s)
+is_builtin(void)
 {
 	static const char *const names[] = { "cd", "exit", "export", "pwd", "wait", "help" };
+	int n = 0;
+	while (n < nw && !w[n].op && is_assignment(w[n].s)) n++;
+	if (n > 0 && (n == nw || w[n].op)) return true;
+	if (n == nw || w[n].op) return false;
+	const char *s = w[n].s;
 	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) if (!strcmp(s, names[i])) return true;
-	return is_assignment(s);
+	return false;
 }
 
 static void
@@ -223,7 +230,7 @@ pipeline(bool background)
 	pid_t last = 0;
 	if (nw == 0) return;
 	for (int i = 0; i < nw; i++) npipes += w[i].op && !strcmp(w[i].s, "|");
-	if (!npipes && !background && !w[0].op && is_builtin(w[0].s)) { run(0, nw, -1, -1, false); return; }
+	if (!npipes && !background && is_builtin()) { run(0, nw, -1, -1, false); return; }
 	for (int i = 0; i <= nw; i++) {
 		if (i < nw && !(w[i].op && !strcmp(w[i].s, "|"))) continue;
 		int fd[2] = { -1, -1 };

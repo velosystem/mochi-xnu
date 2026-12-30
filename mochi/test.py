@@ -250,6 +250,30 @@ def test_volumes(dir):
     assert cat(hashed, '/deep/new') == b'new\n'
 
 
+def test_dynamic(dir):
+    """dyld and libSystem: dynamically linked C and C++ programs, on two CPUs"""
+    assert os.path.exists(os.path.join(BUILD, 'darwin/tests/dyntest')), 'run mochi/darwin/build.sh first'
+    img = image(dir)
+    g = Guest(dir, [img], cpus=2)
+    try:
+        g.wait(PROMPT, 60)
+        out = g.sh('/usr/libexec/dyntest; echo status $?', 120)
+        m = re.search(r'dyntest: (\d+) checks, 0 failures', out)
+        assert m and 'status 0' in out, 'dyntest'
+        assert ' 0 failures' in g.sh('/usr/libexec/cxxtest', 60), 'cxxtest'
+        out = g.sh('DYLD_PRINT_LIBRARIES=1 /usr/libexec/cxxtest')
+        for lib in 'libSystem.B', 'libc++.1', 'system/libsystem_c', 'system/libdyld':
+            assert f'/usr/lib/{lib}.dylib' in out, lib + ' not loaded'
+        g.sock.sendall(b'halt\n')
+        g.finish()
+    except AssertionError as e:
+        raise AssertionError(f'{e}\n--- console:\n' + g.text[-2500:])
+    finally:
+        g.close()
+    fsck(img)
+    return m[0]
+
+
 TESTS = {k[5:]: v for k, v in list(globals().items()) if k.startswith('test_')}
 
 

@@ -36,6 +36,12 @@ for name in $(sed -n '/ table\[\] = {/,/^};/p' "$here/userland/box.c" | grep -o 
 	esac
 done
 cp -R "$here/rootfs/." "$root/"
+# dyld and libSystem, if mochi/darwin/build.sh has built them
+darwin=$top/BUILD/darwin/root
+if [ -f "$darwin/usr/lib/dyld" ]; then
+	cp -R "$darwin/." "$root/"
+	install -m 755 "$top/BUILD/darwin/tests"/* "$root/usr/libexec/"
+fi
 # For reference, where Darwin keeps it: the loader gets its kernel from QEMU.
 kernel=$top/BUILD/obj/${KERNEL_CONFIG:-RELEASE}_X86_64/kernel
 if [ -f "$kernel" ]; then install -m 755 "$kernel" "$root/System/Library/Kernels/kernel"; fi

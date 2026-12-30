@@ -1,0 +1,7 @@
+#!/bin/sh
+# Mochi: compiles dynamically linked programs for the system, like cc on a Mac:
+#   mochi/darwin/cc -o hello hello.c        and c++ for C++
+here=$(cd "$(dirname "$0")" && pwd)
+case $(basename "$0") in *++) name=clang++ ;; *) name=clang ;; esac
+exec "${MOCHI_TC:-/opt/mochi-tc}/mochi/bin/$name" -target x86_64-apple-macosx26.0 \
+    -isysroot "$here/../../BUILD/darwin/sdk" "$@"
