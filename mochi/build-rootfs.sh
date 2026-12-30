@@ -15,17 +15,36 @@ bin=$top/BUILD/mochi/userland
 
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
-mkdir -p "$root"/{bin,sbin,dev,etc,root,tmp,usr/bin,var,mnt}
-chmod 1777 "$root/tmp"
+# The layout of a Darwin base system. /etc, /tmp and /var are links into /private.
+mkdir -p "$root"/{Applications,Library,System,Users/Shared,Volumes,bin,cores,dev,opt,sbin} \
+    "$root"/Library/{Caches,Extensions,Frameworks,LaunchAgents,LaunchDaemons,Logs,Preferences} \
+    "$root"/System/Library/{CoreServices,Extensions,Frameworks,Kernels,LaunchAgents,LaunchDaemons,PrivateFrameworks} \
+    "$root"/private/{etc,tmp} "$root"/private/var/{at,db,empty,folders,log,mail,root,run,spool,tmp,vm} \
+    "$root"/usr/{bin,include,lib,libexec,local/bin,sbin,share}
+for name in etc tmp var; do ln -s "private/$name" "$root/$name"; done
+
 install -m 755 "$bin/launchd" "$root/sbin/launchd"
-install -m 755 "$bin"/{sh,mochibox,selftest} "$root/bin/"
+install -m 755 "$bin/sh" "$root/bin/sh"
+install -m 755 "$bin"/{mochibox,selftest} "$root/usr/libexec/"
 for name in $(sed -n '/ table\[\] = {/,/^};/p' "$here/userland/box.c" | grep -o '{ "[^"]*"' | cut -d'"' -f2); do
-	case $name in
-	halt|reboot|mount|umount|sysctl|dmesg) ln -s ../bin/mochibox "$root/sbin/$name" ;;
-	*) ln -s mochibox "$root/bin/$name" ;;
+	case $name in               # where macOS has each command
+	halt|mount|reboot|umount) ln -s ../usr/libexec/mochibox "$root/sbin/$name" ;;
+	'['|cat|chmod|cp|date|df|echo|kill|ln|ls|mkdir|mv|ps|rm|rmdir|sleep|sync|test)
+		ln -s ../usr/libexec/mochibox "$root/bin/$name" ;;
+	chown|sysctl) ln -s ../libexec/mochibox "$root/usr/sbin/$name" ;;
+	*) ln -s ../libexec/mochibox "$root/usr/bin/$name" ;;
 	esac
 done
 cp -R "$here/rootfs/." "$root/"
+# For reference, where Darwin keeps it: the loader gets its kernel from QEMU.
+kernel=$top/BUILD/obj/${KERNEL_CONFIG:-RELEASE}_X86_64/kernel
+if [ -f "$kernel" ]; then install -m 755 "$kernel" "$root/System/Library/Kernels/kernel"; fi
+
+chmod -R u=rwX,go=rX "$root"
+chmod 1777 "$root"/private/tmp "$root"/private/var/tmp "$root"/Users/Shared "$root"/cores
+chmod 700 "$root"/private/var/vm
+chmod 750 "$root"/private/var/root
+chmod 600 "$root"/private/etc/master.passwd
 
 mkdir -p "$(dirname "$image")"
 rm -f "$image"

@@ -163,7 +163,7 @@ builtin(char **a)
 	} else if (!strcmp(a[0], "help")) {
 		printf("built in: cd exit export pwd wait help; programs: ");
 		flush();
-		char *ls[] = { "ls", "/bin", "/sbin", NULL };
+		char *ls[] = { "ls", "/bin", "/sbin", "/usr/bin", "/usr/sbin", NULL };
 		pid_t p = fork();
 		if (p == 0) execvp("ls", ls), _exit(127);
 		wait4(p, &status, 0, 0);

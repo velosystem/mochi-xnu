@@ -58,6 +58,8 @@ ls_one(const char *path, const char *name, unsigned o)
 	    t == 0140000 ? 's' : t == 0010000 ? 'p' : '-';
 	for (int i = 0; i < 9; i++) if (!(s.st_mode & (0400 >> i))) mode[i + 1] = '-';
 	if (s.st_mode & 04000) mode[3] = 's';
+	if (s.st_mode & 02000) mode[6] = 's';
+	if (s.st_mode & 01000) mode[9] = 't';
 	date_str(s.st_mtim.tv_sec, when, sizeof(when));
 	if (o & 4) printf("%lu ", (unsigned long)s.st_ino);
 	printf("%s %3d %4u %4u ", mode, s.st_nlink, s.st_uid, s.st_gid);
@@ -543,13 +545,31 @@ do_halt(int ac, char **av)		/* and reboot */
 	return fail(me, "reboot");
 }
 
+static int
+do_sw_vers(int ac, char **av)
+{
+	(void)ac, (void)av;
+	int fd = open("/System/Library/CoreServices/SystemVersion.plist", O_RDONLY, 0), n;
+	char b[256], key[64] = "";
+	if (fd < 0) return fail(me, "SystemVersion.plist");
+	while ((n = getline(fd, b, sizeof(b))) >= 0) {
+		char *s = strchr(b, '>'), *e = s ? strchr(s, '<') : NULL;
+		if (!e) continue;
+		*e = 0;
+		if (strstr(b, "<key")) snprintf(key, sizeof(key), "%s", s + 1);
+		else if (strstr(b, "<string") && key[0]) printf("%s:\t%s\n", key, s + 1), key[0] = 0;
+	}
+	close(fd);
+	return 0;
+}
+
 static const struct { const char *name; int (*fn)(int, char **); } table[] = {
 	{ "[", do_test }, { "cat", do_cat }, { "chmod", do_chmod }, { "chown", do_chown }, { "cp", do_cp },
 	{ "date", do_date }, { "df", do_mount }, { "dmesg", do_dmesg }, { "echo", do_echo }, { "env", do_env },
 	{ "false", do_false }, { "grep", do_grep }, { "halt", do_halt }, { "head", do_head },
 	{ "hexdump", do_hexdump }, { "id", do_id }, { "kill", do_kill }, { "ln", do_cp }, { "ls", do_ls },
 	{ "mkdir", do_mkdir }, { "mount", do_mount }, { "mv", do_cp }, { "ps", do_ps }, { "reboot", do_halt },
-	{ "rm", do_rm }, { "rmdir", do_rmdir }, { "sleep", do_sleep }, { "stat", do_stat }, { "sync", do_sync },
+	{ "rm", do_rm }, { "rmdir", do_rmdir }, { "sleep", do_sleep }, { "stat", do_stat }, { "sw_vers", do_sw_vers }, { "sync", do_sync },
 	{ "sysctl", do_sysctl }, { "test", do_test }, { "touch", do_touch }, { "true", do_true },
 	{ "umount", do_umount }, { "uname", do_uname }, { "uptime", do_uptime }, { "wc", do_wc },
 };

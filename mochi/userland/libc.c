@@ -353,7 +353,7 @@ execvp(const char *file, char *const *argv)
 	char p[1024];
 	if (strchr(file, '/')) return execve(file, argv, environ);
 	const char *path = getenv("PATH");
-	if (!path) path = "/bin:/sbin";
+	if (!path) path = "/usr/bin:/bin:/usr/sbin:/sbin";
 	int e = ENOENT;
 	while (*path) {
 		const char *c = strchr(path, ':');

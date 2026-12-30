@@ -21,6 +21,21 @@ e2fsprogs python3 make qemu-system-x86`:
 
 The root volume is an ordinary ext4 image, made by `mkfs.ext4`; Linux can mount it.
 
+## Root file system
+
+The root volume has the layout of a Darwin base system. `lost+found` is ext4's own.
+
+    /System/Library    CoreServices/SystemVersion.plist (see `sw_vers`), Kernels/kernel, Extensions, ...
+    /Library /Users /Volumes /Applications /cores /opt
+    /private           etc, tmp, var; /etc, /tmp and /var are links to these
+    /bin /sbin /usr    commands where macOS has them, all links to /usr/libexec/mochibox
+    /var/root          home of root
+    /dev               devfs, mounted by the kernel
+
+Most of the directories are empty: there are no frameworks, extensions or launchd
+jobs. `/System/Library/Kernels/kernel` is a copy; the machine boots the kernel that
+QEMU passes to the loader.
+
 ## What is where
 
 | Path | |

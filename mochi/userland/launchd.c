@@ -45,8 +45,8 @@ main(int argc, char **argv)
 		return 1;
 	}
 	open_console();
-	setenv("PATH", "/bin:/sbin");
-	setenv("HOME", "/root");
+	setenv("PATH", "/usr/bin:/bin:/usr/sbin:/sbin");
+	setenv("HOME", "/var/root");
 	setenv("TERM", "vt100");
 
 	struct { const char *fspec; } args = { NULL };
@@ -61,7 +61,7 @@ main(int argc, char **argv)
 	if (hfd >= 0) close(hfd);
 
 	const bool test = boot_arg("mochitest");
-	char *shell[] = { "/bin/sh", NULL }, *selftest[] = { "/bin/selftest", NULL };
+	char *shell[] = { "/bin/sh", NULL }, *selftest[] = { "/usr/libexec/selftest", NULL };
 	signal(SIGALRM, on_alarm);
 	signal(SIGTERM, on_term);
 	struct timeval every[2] = { { 30, 0, 0 }, { 30, 0, 0 } };

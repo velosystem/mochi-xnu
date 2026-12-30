@@ -133,13 +133,13 @@ def run_selftest(dir, cpus, *mkfs, size='128M', args=''):
         g.close()
     fsck(img)
     # What the guest wrote, as e2fsprogs reads it.
-    assert cat(img, '/var/selftest/big') == pattern(3 << 20, 7)
-    assert cat(img, '/var/selftest/mapped') == pattern(300000, 5)
-    assert cat(img, '/var/selftest/append') == b'0123456789' * 100
-    names = tool('debugfs', '-R', 'ls -p /var/selftest/many', img).stdout
+    assert cat(img, '/private/var/selftest/big') == pattern(3 << 20, 7)
+    assert cat(img, '/private/var/selftest/mapped') == pattern(300000, 5)
+    assert cat(img, '/private/var/selftest/append') == b'0123456789' * 100
+    names = tool('debugfs', '-R', 'ls -p /private/var/selftest/many', img).stdout
     n = len(re.findall(r'^/[1-9]\d*/.*file-with-a-longer-name-', names, re.M))    # /0/: deleted
     assert n == 150, f'{n} names'
-    info = tool('debugfs', '-R', 'stat /var/selftest/two', img).stdout
+    info = tool('debugfs', '-R', 'stat /private/var/selftest/two', img).stdout
     assert re.search(r'Mode: +04751', info) and re.search(r'User: +70000 +Group: +80000', info), info
     return m[0]
 
@@ -172,7 +172,13 @@ def test_shell(dir):
         assert re.search(r' on / \(ext4, read-write\)', g.sh('mount')), 'mount'
         assert re.search(r'^ +1 +0 +0 launchd', g.sh('ps'), re.M), 'ps'
         assert '/dev' in g.sh('df')
-        g.sh('mkdir /root/keep; echo it is still here > /root/keep/file; ls -la /bin > /root/keep/list')
+        assert set(g.sh('ls /').split()) >= set('Applications Library System Users Volumes bin cores dev '
+                                                'etc opt private sbin tmp usr var'.split()), 'layout'
+        assert re.search(r'ProductName:\s+Mochi', g.sh('sw_vers')), 'sw_vers'
+        assert g.sh('cd /etc; pwd; cd') == '/private/etc'
+        assert 'root:*:0:0:' in g.sh('cat /etc/passwd')
+        assert re.search(r'^drwxrwxrwt .* tmp$', g.sh('ls -la /private'), re.M), '/tmp mode'
+        g.sh('mkdir /var/root/keep; echo it is still here > /var/root/keep/file; ls -la /bin > /var/root/keep/list')
         assert 'command not found' in g.sh('nonsense')
         g.sock.sendall(b'halt\n')
         g.finish()
@@ -181,12 +187,12 @@ def test_shell(dir):
     finally:
         g.close()
     fsck(img)
-    assert cat(img, '/root/keep/file') == b'it is still here\n'
+    assert cat(img, '/private/var/root/keep/file') == b'it is still here\n'
     os.unlink(os.path.join(dir, 'console'))
     g = Guest(dir, [img], cpus=2)
     try:
         g.wait(PROMPT, 60)
-        assert g.sh('cat /root/keep/file') == 'it is still here'
+        assert g.sh('cat /var/root/keep/file') == 'it is still here'
         g.sock.sendall(b'reboot\n')
         g.finish()
     except AssertionError as e:
@@ -222,16 +228,16 @@ def test_volumes(dir):
     g = Guest(dir, disks)
     try:
         g.wait(PROMPT, 60)
-        assert g.sh('mount /dev/disk1 /mnt; ls /mnt/deep | wc').split('\n')[-1].split()[0] == '3001'
-        assert g.sh('cat /mnt/deep/name-02345') == '2345'
-        assert g.sh('rm /mnt/deep/name-00007; echo new > /mnt/deep/new; cp /mnt/deep/er/data /mnt/copy') == ''
-        assert g.sh('ls /mnt/deep | wc').split('\n')[-1].split()[0] == '3001'
-        assert g.sh('umount /mnt; ls /mnt') == ''
-        assert 'Read-only file system' in g.sh('mount /dev/disk2 /mnt')
-        assert g.sh('mount -r /dev/disk2 /mnt; cat /mnt/deep/name-00001').split('\n')[-1] == '1'
-        assert 'Read-only file system' in g.sh('echo x > /mnt/x')
-        assert g.sh('umount /mnt; echo $?') == '0'
-        assert 'Invalid argument' in g.sh('mount /dev/disk3 /mnt')
+        assert g.sh('mkdir /Volumes/data; mount /dev/disk1 /Volumes/data; ls /Volumes/data/deep | wc').split('\n')[-1].split()[0] == '3001'
+        assert g.sh('cat /Volumes/data/deep/name-02345') == '2345'
+        assert g.sh('rm /Volumes/data/deep/name-00007; echo new > /Volumes/data/deep/new; cp /Volumes/data/deep/er/data /Volumes/data/copy') == ''
+        assert g.sh('ls /Volumes/data/deep | wc').split('\n')[-1].split()[0] == '3001'
+        assert g.sh('umount /Volumes/data; ls /Volumes/data') == ''
+        assert 'Read-only file system' in g.sh('mount /dev/disk2 /Volumes/data')
+        assert g.sh('mount -r /dev/disk2 /Volumes/data; cat /Volumes/data/deep/name-00001').split('\n')[-1] == '1'
+        assert 'Read-only file system' in g.sh('echo x > /Volumes/data/x')
+        assert g.sh('umount /Volumes/data; echo $?') == '0'
+        assert 'Invalid argument' in g.sh('mount /dev/disk3 /Volumes/data')
         g.sock.sendall(b'halt\n')
         g.finish()
     except AssertionError as e:

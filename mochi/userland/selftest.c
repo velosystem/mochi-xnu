@@ -13,7 +13,7 @@ static bool bad;
 	eprintf("    line %d: %s (errno %d)\n", __LINE__, #x, errno); bad = true; return; } } while (0)
 #define ERR(x, e) (errno = 0, (x) == -1 && errno == (e))
 
-#define T "/var/selftest"
+#define T "/private/var/selftest"      /* /var is a link */
 static uint32_t seed = 12345;
 static uint32_t rnd(void) { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed; }
 static void fill(uint8_t *b, size_t n, uint32_t s) { for (size_t i = 0; i < n; i++) b[i] = (uint8_t)((i + s) * 2654435761u >> 24); }
