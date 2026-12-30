@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mochi: assembles the userland headers (a macOS-like "SDK") in BUILD/darwin/sdk.
+"""Mochi: assembles the userland headers (a macOS-like "SDK") in BUILD/darwin/MacOSX26.0.sdk.
 
 XNU's own headers come from `make installhdrs`; the rest from Apple's published
 sources in $MOCHI_TC/src. mochi/darwin/include fills in for what is not public.
@@ -14,7 +14,7 @@ from pbxproj import Project
 TC = os.environ.get('MOCHI_TC', '/opt/mochi-tc')
 BIN = TC + '/mochi/bin'
 SRC = TC + '/src'
-SDK = TOP + '/BUILD/darwin/sdk'
+SDK = TOP + '/BUILD/darwin/MacOSX26.0.sdk'
 INC, LOC = SDK + '/usr/include', SDK + '/usr/local/include'
 PRIV = SDK + '/System/Library/Frameworks/System.framework/Versions/B/PrivateHeaders'
 KSDK = TC + '/sdk/MacOSX.platform/Developer/SDKs/MacOSX26.1.sdk'

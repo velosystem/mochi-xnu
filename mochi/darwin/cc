@@ -4,4 +4,4 @@
 here=$(cd "$(dirname "$0")" && pwd)
 case $(basename "$0") in *++) name=clang++ ;; *) name=clang ;; esac
 exec "${MOCHI_TC:-/opt/mochi-tc}/mochi/bin/$name" -target x86_64-apple-macosx26.0 \
-    -isysroot "$here/../../BUILD/darwin/sdk" "$@"
+    -isysroot "$here/../../BUILD/darwin/MacOSX26.0.sdk" "$@"

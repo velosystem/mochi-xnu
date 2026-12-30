@@ -1,5 +1,6 @@
 # Mochi: static Mach-O programs. OUT is where they go.
-TC  ?= /opt/mochi-tc/mochi/bin
+MOCHI_TC ?= /opt/mochi-tc
+TC  = $(MOCHI_TC)/mochi/bin
 OUT ?= ../../BUILD/mochi/userland
 CFLAGS = -target x86_64-apple-macosx11.0 -O2 -g0 -std=gnu11 -Wall -Wextra -Werror \
 	-Wno-missing-field-initializers -ffreestanding -fno-builtin -fno-stack-protector -static -mno-red-zone

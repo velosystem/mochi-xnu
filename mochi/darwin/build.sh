@@ -1,6 +1,6 @@
 #!/bin/bash
 # Mochi: builds dyld and libSystem from Apple's sources, and their test programs.
-# Output: BUILD/darwin/root (goes into the root volume), BUILD/darwin/sdk (to build
+# Output: BUILD/darwin/root (goes into the root volume), BUILD/darwin/MacOSX26.0.sdk (to build
 # programs with, see mochi/darwin/cc) and BUILD/darwin/tests.
 # Needs mochi/toolchain/setup.sh. Safe to re-run; arguments go to ninja.
 set -euo pipefail
